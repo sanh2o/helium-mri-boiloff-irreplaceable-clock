@@ -1,0 +1,4 @@
+type,initial_l,boil10_l,quench10_l,total10_l
+legacy,1700,4500,442,6642
+zero_boil,1700,200,306,2206
+low_he,7,0,0,7

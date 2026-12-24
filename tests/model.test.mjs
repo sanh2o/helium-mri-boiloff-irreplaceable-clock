@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tenYearHeliumL } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('3 magnet types in dataset', () => assert.equal(data.types.length, 3));
+test('legacy 10yr loss > 6000 L', () => assert.ok(tenYearHeliumL(data.types[0], 0.04).total > 6000));
+test('sealed magnet uses exactly 7 L even with quenches', () => assert.equal(tenYearHeliumL(data.types[2], 0.15).total, 7));
+test('zero quench rate eliminates quenchLoss10', () => assert.equal(tenYearHeliumL(data.types[0], 0).quenchLoss10, 0));
+test('boil10 = 10 * annual boil rate', () => assert.equal(tenYearHeliumL(data.types[0]).boil10, 4500));
+test('modern cryocooler cuts boil-off > 95% vs legacy', () => assert.ok(data.types[1].boil_yr / data.types[0].boil_yr < 0.05));
+test('modern cryocooler total < legacy total', () => assert.ok(tenYearHeliumL(data.types[1]).total < tenYearHeliumL(data.types[0]).total));
+test('sealed cuts helium > 99% vs modern', () => assert.ok(tenYearHeliumL(data.types[2]).total / tenYearHeliumL(data.types[1]).total < 0.005));
+test('quenchLoss scales linearly with quench rate', () => assert.ok(Math.abs(tenYearHeliumL(data.types[1], 0.08).quenchLoss10 / tenYearHeliumL(data.types[1], 0.04).quenchLoss10 - 2) < 1e-9));
+test('total equals initial + boil10 + quenchLoss10', () => { const r = tenYearHeliumL(data.types[0], 0.05); assert.ok(Math.abs(r.total - (r.initial+r.boil10+r.quenchLoss10)) < 1e-9); });
+test('legacy initial fill equals modern initial fill', () => assert.equal(data.types[0].fill_l, data.types[1].fill_l));
+test('sealed has zero annual boiloff', () => assert.equal(data.types[2].boil_yr, 0));
